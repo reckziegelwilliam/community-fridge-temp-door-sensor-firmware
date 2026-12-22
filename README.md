@@ -1,21 +1,23 @@
-# Community Fridge Probe Firmware
+# Community fridge probe for Raspberry Pi Pico
 
-A temperature and door monitoring system for community fridges, running on the Raspberry Pi Pico (RP2040).
+Read a door switch and a TMP36 temperature sensor from an RP2040 board. The firmware reports both over USB, keeps a rolling temperature average and drives the onboard LED. You can check the measurements on a bench without a network connection.
 
-## Features
+## Read a sample before building
 
-- **Temperature monitoring** via analog sensor (TMP36 or thermistor)
-- **Door state detection** via magnetic reed switch with debouncing
-- **Rolling average** calculation for stable readings
-- **Visual status indication** via LED patterns
-- **Serial telemetry** output over USB
+```text
+t=4.5C, avg=4.2C, door=open, status=DOOR_OPEN
+```
+
+This is an example line. The first number is the latest sample and the second is the rolling average. [The application loop](src/app_logic.c) combines the measurements with the [door switch](src/door_sensor.c). [Configuration](include/config.h) sets the sampling interval, reporting interval, pins and thresholds.
+
+The thresholds are firmware settings. Use a calibrated reference when evaluating the readings. This project makes no food safety or certification claim. The [Wefrigerator map](https://github.com/reckziegelwilliam/wefrigerator) is a separate community reporting app.
 
 ## Hardware Requirements
 
 | Component | Connection | Notes |
 |-----------|------------|-------|
 | Raspberry Pi Pico | - | RP2040 microcontroller |
-| TMP36 temperature sensor | GPIO26 (ADC0) | Or any analog temp sensor |
+| TMP36 temperature sensor | GPIO26 (ADC0) | Uses the TMP36 conversion in [sensors.c](src/sensors.c) |
 | Magnetic reed switch | GPIO15 | Uses internal pull-up |
 | Status LED | GPIO25 | On-board Pico LED |
 
@@ -56,7 +58,7 @@ A temperature and door monitoring system for community fridges, running on the R
 | TOO_WARM | Fast blink (200ms on/off) | Temperature exceeds threshold |
 | ERROR | Triple flash | Sensor error or disconnected |
 
-## Serial Output Format
+## Serial output
 
 Telemetry is printed every 5 seconds (configurable):
 
@@ -84,8 +86,8 @@ brew install --cask gcc-arm-embedded
 
 # Clone the Pico SDK
 cd ~
-git clone https://github.com/raspberrypi/pico-sdk.git
-cd pico-sdk
+git clone https://github.com/raspberrypi/pico-sdk.git "$HOME/pico-sdk"
+cd "$HOME/pico-sdk"
 git submodule update --init
 
 # Set environment variable (add to ~/.zshrc for persistence)
@@ -101,29 +103,24 @@ sudo apt install cmake gcc-arm-none-eabi libnewlib-arm-none-eabi build-essential
 
 # Clone the Pico SDK
 cd ~
-git clone https://github.com/raspberrypi/pico-sdk.git
-cd pico-sdk
+git clone https://github.com/raspberrypi/pico-sdk.git "$HOME/pico-sdk"
+cd "$HOME/pico-sdk"
 git submodule update --init
 
 # Set environment variable (add to ~/.bashrc for persistence)
 export PICO_SDK_PATH=~/pico-sdk
 ```
 
-### Build Commands
+### Build commands
 
-```bash
-# From the project root directory
-mkdir build
-cd build
-cmake ..
-make -j4
+Return to the firmware repository root after installing the SDK. Run both commands from that directory.
 
-# Or using Ninja (faster):
-cmake -G Ninja ..
-ninja
+```sh
+cmake -S . -B build
+cmake --build build --parallel
 ```
 
-The output file will be `build/fridge_probe.uf2`.
+Look for `build/fridge_probe.uf2`. Stay in the repository root for the copy commands below.
 
 ## Flashing the Pico
 
@@ -283,7 +280,7 @@ All configurable values are in `include/config.h`:
 
 ## License
 
-MIT License - See LICENSE file
+The [MIT License](LICENSE) covers the original probe firmware. The [Pico SDK import helper](pico_sdk_import.cmake) retains the [Raspberry Pi SDK notice](THIRD_PARTY_NOTICES.md). The SDK and other dependencies keep their respective licenses.
 
 ## Version History
 
